@@ -67,3 +67,13 @@ npx tsc --noEmit                             # type check (strict, noUnusedLocal
   messages posted back to `event.source`.
 - Shell tests run `scripts/tests/*_test.sh`; they put a stub `curl` on `PATH` so
   they stay offline. `run_tests.sh` picks up new files automatically.
+
+## CI rules
+
+- Node comes from `.nvmrc` (24) in both workflows; the dependency tree needs it.
+- `Tests` runs `cargo test`, which triggers `tauri-build`, which fails when any
+  `bundle.externalBin` entry is missing. The job stubs every declared binary
+  from `tauri.conf.json` instead of downloading them.
+- The Linux ARM64 bundle is built on `ubuntu-24.04-arm`. Cross-compiling forces
+  apt to mix arm64 dev packages with a newer amd64 host and downgrade the
+  runner's own libraries.
