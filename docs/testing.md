@@ -99,6 +99,12 @@ Covered behaviour:
 * `APEXKIT_REUSE` skipping the download
 * missing assets and unsupported targets failing with a clear message
 
+`scripts/tests/fetch_frpc_test.sh` covers the `frpc` downloader the same way:
+target-triple to frp-asset mapping, `v` prefix handling, resolving `latest` from
+the `releases/latest` redirect (and the pinned fallback when that fails),
+archive extraction, alias copies, reuse without network access, broken archives
+and unsupported targets.
+
 Add new script tests as `scripts/tests/<name>_test.sh`; `run_tests.sh` picks
 them up automatically. Use the `ok`/`bad`/`assert_*` helpers so output stays
 readable.

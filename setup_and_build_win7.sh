@@ -66,17 +66,9 @@ if [ ! -f "$CF_TARGET_FILE" ]; then
 fi
 echo "✅ Cloudflared sidecar ready."
 
-# FRPC
-FRPC_TARGET_FILE="${TARGET_DIR}/frpc-${TARGET_TRIPLE}.exe"
-if [ ! -f "$FRPC_TARGET_FILE" ]; then
-    FRP_VER=$(curl -s "https://api.github.com/repos/fatedier/frp/releases/latest" | grep '"tag_name":' | sed -E 's/.*"v([^"]+)".*/\1/')
-    echo "📥 Downloading frpc v${FRP_VER} for Windows..."
-    curl -L "https://github.com/fatedier/frp/releases/download/v${FRP_VER}/frp_${FRP_VER}_windows_amd64.zip" -o frp.zip
-    unzip -q frp.zip
-    mv "frp_${FRP_VER}_windows_amd64/frpc.exe" "$FRPC_TARGET_FILE"
-    chmod +x "$FRPC_TARGET_FILE"
-    rm -rf frp*
-fi
+# FRPC - shared fetcher (no GitHub API rate limits)
+source "${SCRIPT_DIR}/scripts/fetch_frpc.sh"
+fetch_frpc "$TARGET_TRIPLE"
 echo "✅ frpc sidecar ready."
 
 # 7. DOWNLOAD & EXTRACT WEBVIEW2 FIXED RUNTIME

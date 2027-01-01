@@ -69,17 +69,9 @@ fi
 # ==========================================
 # 5.6 DOWNLOAD FRPC (SIDECAR)
 # ==========================================
-FRP_VER=$(curl -s "https://api.github.com/repos/fatedier/frp/releases/latest" | grep '"tag_name":' | sed -E 's/.*"v([^"]+)".*/\1/')
-FRPC_TARGET_FILE="${TARGET_DIR}/frpc-x86_64-pc-windows-msvc.exe"
-
-if [ ! -f "$FRPC_TARGET_FILE" ]; then
-    echo "📥 Downloading frpc v${FRP_VER} for Windows..."
-    curl -L "https://github.com/fatedier/frp/releases/download/v${FRP_VER}/frp_${FRP_VER}_windows_amd64.zip" -o frp.zip
-    unzip -q frp.zip
-    mv "frp_${FRP_VER}_windows_amd64/frpc.exe" "$FRPC_TARGET_FILE"
-    chmod +x "$FRPC_TARGET_FILE"
-    rm -rf frp*
-fi
+# Shared fetcher: resolves the tag from the release redirect, not the API.
+source "${SCRIPT_DIR}/scripts/fetch_frpc.sh"
+fetch_frpc x86_64-pc-windows-msvc
 echo "✅ frpc Windows sidecar updated."
 # ==========================================
 

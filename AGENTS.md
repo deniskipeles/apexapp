@@ -31,6 +31,10 @@ npx tsc --noEmit                             # type check (strict, noUnusedLocal
 - `scripts/fetch_apexkit.sh`: the single place that downloads the ApexKit
   sidecar. Every `setup_and_build_*.sh` sources it and calls
   `fetch_apexkit <target-triple> [alias ...]`.
+- `scripts/fetch_frpc.sh`: the same for the `frpc` tunnel client. It resolves the
+  tag from the `releases/latest` redirect because the unauthenticated GitHub API
+  is rate limited on CI runners. Do not reintroduce API-based version lookups in
+  build scripts.
 
 ## Sidecar rules
 

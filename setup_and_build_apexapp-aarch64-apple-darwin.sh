@@ -49,16 +49,9 @@ if [ ! -f "$CF_TARGET_FILE" ]; then
 fi
 echo "✅ Cloudflared sidecar ready."
 
-# 4. Download FRPC (macOS arm64) - Direct static download (No API rate limits)
-FRPC_TARGET_FILE="${TARGET_DIR}/frpc-${TARGET_TRIPLE}"
-if [ ! -f "$FRPC_TARGET_FILE" ]; then
-    echo "📥 Downloading frpc v${FRP_VER} (macOS arm64)..."
-    curl -L "https://github.com/fatedier/frp/releases/download/v${FRP_VER}/frp_${FRP_VER}_darwin_arm64.tar.gz" -o "$TEMP_DIR/frp.tar.gz"
-    tar -xzf "$TEMP_DIR/frp.tar.gz" -C "$TEMP_DIR"
-    mv "$TEMP_DIR/frp_${FRP_VER}_darwin_arm64/frpc" "$FRPC_TARGET_FILE"
-    chmod +x "$FRPC_TARGET_FILE"
-fi
-echo "✅ frpc sidecar ready."
+# 4. Download FRPC - shared fetcher (no GitHub API rate limits)
+source "${SCRIPT_DIR}/scripts/fetch_frpc.sh"
+fetch_frpc "$TARGET_TRIPLE"
 
 # 5. Clear quarantine flags on macOS
 if command -v xattr &> /dev/null; then

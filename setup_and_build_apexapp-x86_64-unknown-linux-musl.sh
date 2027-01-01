@@ -64,16 +64,9 @@ fi
 echo "✅ Cloudflared sidecar ready."
 
 # 5. Download FRPC
-FRPC_BIN="${TARGET_DIR}/frpc-${TARGET_TRIPLE}"
-if [ ! -f "$FRPC_BIN" ]; then
-    FRP_VER=$(curl -s "https://api.github.com/repos/fatedier/frp/releases/latest" | grep '"tag_name":' | sed -E 's/.*"v([^"]+)".*/\1/')
-    echo "📥 Downloading frpc v${FRP_VER} (Linux amd64)..."
-    curl -L "https://github.com/fatedier/frp/releases/download/v${FRP_VER}/frp_${FRP_VER}_linux_${FRP_ARCH}.tar.gz" -o "$TEMP_DIR/frp.tar.gz"
-    tar -xzf "$TEMP_DIR/frp.tar.gz" -C "$TEMP_DIR"
-    cp "$TEMP_DIR/frp_${FRP_VER}_linux_${FRP_ARCH}/frpc" "$FRPC_BIN"
-    cp "$FRPC_BIN" "${TARGET_DIR}/frpc-${MUSL_NAME}"
-    chmod +x "$FRPC_BIN" "${TARGET_DIR}/frpc-${MUSL_NAME}"
-fi
+# FRPC - shared fetcher; the musl alias mirrors the apexkit alias
+source "${SCRIPT_DIR}/scripts/fetch_frpc.sh"
+fetch_frpc "$TARGET_TRIPLE" "frpc-${MUSL_NAME}"
 echo "✅ frpc sidecar ready."
 
 # 6. Build

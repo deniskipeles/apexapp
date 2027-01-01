@@ -116,6 +116,40 @@ If the file is missing, the download continues with a warning unless
 The Linux builds keep the static musl copy next to the gnu-named binary so the
 `.deb`/`.rpm` packages work on older distributions without glibc.
 
+## The other two sidecars
+
+`cloudflared` and `frpc` are downloaded by the build scripts too. `frpc` goes
+through `scripts/fetch_frpc.sh`, which exists because the previous inline
+`curl https://api.github.com/repos/fatedier/frp/releases/latest` call hit the
+unauthenticated GitHub API rate limit on CI runners, produced an empty version
+and then tried to unzip a nine-byte `Not Found` page.
+
+```bash
+./scripts/fetch_frpc.sh                              # host triple
+./scripts/fetch_frpc.sh x86_64-pc-windows-msvc
+./scripts/fetch_frpc.sh aarch64-unknown-linux-gnu frpc-aarch64-unknown-linux-musl
+FRP_VERSION=0.62.1 ./scripts/fetch_frpc.sh           # pin instead of latest
+```
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `FRP_VERSION` | `latest` | Tag without the leading `v`, or `latest` |
+| `FRP_REPO` | `fatedier/frp` | Releases repository |
+| `FRP_BINARIES_DIR` | `src-tauri/binaries` | Destination directory |
+| `FRP_REUSE` | `0` | Keep an existing binary and skip the network |
+| `FRP_FORCE` | `0` | Re-download even when the binary exists |
+
+The tag is resolved from the `releases/latest` redirect, which is not rate
+limited; if that fails the script falls back to `FRP_DEFAULT_VERSION`
+(`0.62.1`) and says so. Asset mapping: `x86_64-pc-windows-*` → `windows_amd64`,
+`x86_64-unknown-linux-*` → `linux_amd64`, `aarch64-unknown-linux-*` →
+`linux_arm64`, `*-apple-darwin` → `darwin_amd64` / `darwin_arm64`. Installed as
+`frpc-<target-triple>[.exe]`, with aliases for the Linux musl builds.
+
+`cloudflared` is still fetched inline from
+`github.com/cloudflare/cloudflared/releases/latest/download/...`, which is a
+plain asset redirect and needs no version resolution.
+
 ## Manual installation
 
 If you prefer not to run the script, download the archive for your target and
