@@ -41,20 +41,36 @@ if [ "$HOST_ARCH" != "aarch64" ]; then
         sudo sed -i '/^Types: deb/a Architectures: amd64' /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null || true
         sudo sed -i 's/^deb http/deb [arch=amd64] http/g' /etc/apt/sources.list 2>/dev/null || true
 
-        # 3. Add official Ubuntu Ports for arm64 packages
-        sudo rm -f /etc/apt/sources.list.d/arm64.list
-        sudo tee /etc/apt/sources.list.d/arm64.sources > /dev/null << 'EOF'
+        # 3. Add official Ubuntu Ports for arm64 packages. The suite must match
+        # the host release: mixing releases makes libssl-dev:amd64 and
+        # libssl-dev:arm64 Breaks each other and the install aborts.
+        write_arm64_sources() {
+            sudo rm -f /etc/apt/sources.list.d/arm64.list
+            sudo tee /etc/apt/sources.list.d/arm64.sources > /dev/null << EOF
 Types: deb
 URIs: http://ports.ubuntu.com/ubuntu-ports
-Suites: noble noble-updates noble-security
+Suites: $1 $1-updates $1-security
 Components: main restricted universe multiverse
 Architectures: arm64
 Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 EOF
+        }
+
+        CODENAME="$(. /etc/os-release 2>/dev/null && printf '%s' "${VERSION_CODENAME:-}")"
+        [ -n "$CODENAME" ] || CODENAME="noble"
+        write_arm64_sources "$CODENAME"
 
         # 4. Refresh package lists
         echo "📦 Updating package indexes (routing amd64 to local cache and arm64 to ports)..."
         sudo apt-get update
+
+        # ports.ubuntu.com may lag behind a brand new release; fall back to the
+        # previous LTS rather than failing the whole build.
+        if ! apt-cache show libgtk-3-dev:arm64 > /dev/null 2>&1; then
+            echo "⚠️  No arm64 packages for '${CODENAME}'; falling back to noble."
+            write_arm64_sources noble
+            sudo apt-get update
+        fi
 
         # 5. Fix any broken dpkg states before proceeding
         sudo dpkg --configure -a || true
