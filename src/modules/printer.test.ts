@@ -122,6 +122,40 @@ describe("PrinterManager.printPayload", () => {
     });
   });
 
+  it("sends raw content once per requested copy", async () => {
+    const PrinterManager = await loadPrinterManager();
+    (PrinterManager as unknown as { selectedPrinterId: string | null }).selectedPrinterId = "EPSON TM-T20";
+
+    await PrinterManager.printPayload({ html: "ESC/POS", copies: 3 });
+
+    expect(invoke).toHaveBeenCalledTimes(3);
+  });
+
+  it("clamps the copy count to a sane range", async () => {
+    const PrinterManager = await loadPrinterManager();
+    (PrinterManager as unknown as { selectedPrinterId: string | null }).selectedPrinterId = "EPSON TM-T20";
+
+    await PrinterManager.printPayload({ html: "ESC/POS", copies: 0 });
+    expect(invoke).toHaveBeenCalledTimes(1);
+
+    invoke.mockClear();
+    await PrinterManager.printPayload({ html: "ESC/POS", copies: 500 });
+    expect(invoke).toHaveBeenCalledTimes(20);
+  });
+
+  it("forwards the copy count to file jobs", async () => {
+    const PrinterManager = await loadPrinterManager();
+    (PrinterManager as unknown as { selectedPrinterId: string | null }).selectedPrinterId = "EPSON TM-T20";
+
+    await PrinterManager.printPayload({ html: "", file_path: "/tmp/receipt.pdf", copies: 2 });
+
+    expect(invoke).toHaveBeenCalledWith("print_file", {
+      printer_id: "EPSON TM-T20",
+      file_path: "/tmp/receipt.pdf",
+      copies: 2,
+    });
+  });
+
   it("propagates backend failures", async () => {
     invoke.mockRejectedValueOnce(new Error("printer offline"));
     const PrinterManager = await loadPrinterManager();

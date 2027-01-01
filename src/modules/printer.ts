@@ -272,7 +272,9 @@ export class PrinterManager {
     file_path?: string;
     file_name?: string;
     custom_dir?: string;
+    copies?: number;
   }): Promise<string | undefined> {
+    const copies = Math.min(Math.max(Math.trunc(Number(payload.copies) || 1), 1), 20);
     const isPdfVirtual =
       !this.selectedPrinterId ||
       this.selectedPrinterId.toLowerCase().includes('pdf') ||
@@ -308,13 +310,16 @@ export class PrinterManager {
       await invoke('print_file', {
         printer_id: this.selectedPrinterId,
         file_path: payload.file_path,
-        copies: 1,
+        copies,
       });
     } else {
-      await invoke('print_to_hardware', {
-        printer_id: this.selectedPrinterId,
-        raw_content: payload.html,
-      });
+      // The spooler cannot repeat raw ESC/POS content, so each copy is a send.
+      for (let i = 0; i < copies; i++) {
+        await invoke('print_to_hardware', {
+          printer_id: this.selectedPrinterId,
+          raw_content: payload.html,
+        });
+      }
     }
     return undefined;
   }

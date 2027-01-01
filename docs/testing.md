@@ -31,7 +31,8 @@ the real DOM code paths are exercised instead of stubs.
 | `src/modules/console.test.ts` | Log line rendering, colour classification, 250 line cap, clear button |
 | `src/modules/bridge.test.ts` | Iframe message protocol: notifications, beeps, printers, cash drawer, printing, exports, biometrics, kiosk, scale, pole display, device info, notification deep links |
 | `src/modules/env.test.ts` | `.env` loading, adding/removing variables, saving, upsert, backend failures |
-| `src/modules/printer.test.ts` | Receipt file naming rules, HTML/PDF fallback, hardware printing paths |
+| `src/modules/printer.test.ts` | Receipt file naming rules, HTML/PDF fallback, hardware printing paths, copy counts |
+| `src/modules/bridge-protocol.test.ts` | Keeps `docs/app-development.md` and the implementation in sync: every `__apexapp_*` type is documented, no documented type is stale, and each request has a response type or is marked fire-and-forget |
 
 Notes:
 
@@ -42,6 +43,10 @@ Notes:
 * Messages from a tenant iframe are delivered as real `MessageEvent`s on
   `window`, with a recording object as `event.source`, so the reply path is
   covered too.
+* `bridge-protocol.test.ts` runs in the node environment (`@vitest-environment
+  node`) because it reads the repository files. When you add a message type,
+  document it in the reference table of
+  [app-development.md](app-development.md) or this suite fails.
 
 ## Rust tests
 

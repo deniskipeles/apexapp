@@ -15,7 +15,7 @@ ApexApp is built using the **Tauri** framework, combining a **Rust** backend wit
 - `src-tauri/`: Rust backend code and Tauri configuration.
 - `src-tauri/binaries/`: Where the sidecar binaries are expected to live.
 - `scripts/`: Helper scripts for fetching sidecars, plus their tests.
-- `docs/`: Documentation (see [sidecars](sidecars.md) and [testing](testing.md)).
+- `docs/`: Documentation (see [app development](app-development.md), [sidecars](sidecars.md) and [testing](testing.md)).
 
 ## Setting Up Sidecars
 
@@ -88,7 +88,8 @@ The resulting installers will be located in `src-tauri/target/release/bundle/` (
 | `src-tauri/src/commands/` | Tauri commands exposed to the frontend |
 | `src-tauri/src/sidecar_config.rs` | Pure helpers for cloudflared/FRP arguments, config and log parsing |
 | `src-tauri/src/envfile.rs` | `.env` parsing and serialisation |
-| `src/modules/` | Frontend managers (server, tunnels, printer, bridge, …) |
+| `src/modules/bridge.ts` | `postMessage` bridge contract with hosted apps — see [app-development.md](app-development.md) |
+| `src/modules/` | Frontend managers (server, tunnels, printer, scanner, …) |
 
 Tauri-free logic lives in `envfile`, `sidecar_config`, `models` and `utils` so it
 can be unit tested without an application handle. Put new pure logic there

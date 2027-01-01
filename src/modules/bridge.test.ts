@@ -118,6 +118,29 @@ describe("BridgeManager message handling", () => {
     });
   });
 
+  it("switches to the dashboard view on request", async () => {
+    const BridgeManager = await loadBridge();
+    BridgeManager.init();
+
+    await sendFromIframe("__apexapp_open_dashboard", { path: "/admin" });
+
+    expect(document.querySelector("#view-dash")!.classList.contains("active")).toBe(true);
+    expect(document.querySelector("#view-app")!.classList.contains("active")).toBe(false);
+  });
+
+  it("opens the dashboard in a separate window when asked", async () => {
+    const BridgeManager = await loadBridge();
+    BridgeManager.init();
+
+    await sendFromIframe("__apexapp_open_dashboard", { newWindow: true });
+
+    expect(invoke).toHaveBeenCalledWith("open_separate_window", {
+      label: "apex-dash-window",
+      title: "Apex Dashboard",
+      url: "http://localhost:5000/_dashboard",
+    });
+  });
+
   it("reports the active printer state back to the iframe", async () => {
     const BridgeManager = await loadBridge();
     BridgeManager.init();

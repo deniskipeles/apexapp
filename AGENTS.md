@@ -43,6 +43,17 @@ npx tsc --noEmit                             # type check (strict, noUnusedLocal
   `scripts/fetch_apexkit.sh` and the defaults in the `setup_and_build_*.sh`
   scripts. `docs/sidecars.md` documents the variables and asset matrix.
 
+## Documentation rules
+
+- `docs/app-development.md` is the single source of truth for the app-facing
+  `__apexapp_*` bridge protocol. Any new message type must be documented there in
+  the message reference table and covered by a test.
+- `src/modules/bridge-protocol.test.ts` fails when the documented types and the
+  implementation drift apart. Run `npm test` after touching the bridge.
+- Do not restate ApexKit backend documentation; query its docs API instead
+  (`https://apexkit.pages.dev/api/official-docs`).
+- `llms.txt` indexes the docs for AI agents; update it when adding a doc page.
+
 ## Testing conventions
 
 - Mock only the Tauri IPC boundary (`@tauri-apps/api/core`,

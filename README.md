@@ -26,11 +26,48 @@ ApexApp wraps the [ApexKit](https://github.com/deniskipeles/apex-kit) server int
 
 For more detailed information, please refer to the documentation in the `docs/` directory:
 
+- [**Building an app for ApexApp**](docs/app-development.md) - The complete `postMessage` bridge contract for frontend developers and AI agents.
 - [**Introduction**](docs/introduction.md) - What is ApexApp and ApexKit?
 - [**Features**](docs/features.md) - Detailed breakdown of what ApexApp can do.
 - [**Sidecars**](docs/sidecars.md) - How the ApexKit binary is downloaded, pinned and verified.
 - [**Testing**](docs/testing.md) - Test suites, how to run them and what they cover.
 - [**Development**](docs/development.md) - How to build and contribute to ApexApp.
+
+Feeding an AI agent? Start with [`llms.txt`](llms.txt), or hand it
+[docs/app-development.md](docs/app-development.md) directly — it is the
+self-contained contract for apps hosted by ApexApp.
+
+## 🧩 Building an App on ApexApp
+
+ApexApp hosts your web frontend in an iframe and lends it access to the POS
+hardware on the machine — thermal printers, cash drawers, barcode scanners,
+serial scales, pole displays, biometrics and kiosk mode — over a `postMessage`
+bridge.
+
+The full contract, a copy-paste client and a shipping checklist live in
+[docs/app-development.md](docs/app-development.md). A minimal call looks like
+this:
+
+```js
+if (window.parent !== window) {
+  window.parent.postMessage({ type: '__apexapp_get_device_info' }, '*');
+}
+
+window.addEventListener('message', (event) => {
+  if (event.data?.type === '__apexapp_device_info') {
+    console.log(event.data.info.capabilities); // what this station can do
+  }
+});
+```
+
+Backend questions (schema, auth, RLS, APIs) belong to ApexKit, which exposes a
+documentation search API for coding agents:
+
+```bash
+curl -s -X POST https://apexkit.pages.dev/api/official-docs \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"how do I create an RLS policy","limit":3}'
+```
 
 ## 🛠️ Getting Started
 

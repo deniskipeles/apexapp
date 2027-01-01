@@ -27,10 +27,13 @@ export class ServerManager {
   }
 
   static getDashboardPath(): string {
-    const s = SettingsStorage.get();
-    let path = s.dashboardPath || '/_dashboard';
-    if (!path.startsWith('/')) path = '/' + path;
-    return path;
+    return this.normalizePath(SettingsStorage.get().dashboardPath || '') || '/_dashboard';
+  }
+
+  private static normalizePath(path: string): string {
+    const trimmed = path.trim();
+    if (!trimmed) return '';
+    return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   }
 
   static init() {
@@ -145,7 +148,7 @@ export class ServerManager {
     return false;
   }
 
-  static handleContentDisplay(viewName: 'app' | 'dash') {
+  static handleContentDisplay(viewName: 'app' | 'dash', pathOverride?: string) {
     if (!this.isRunning) return;
     const useNewWindow = this.windowModeToggle?.checked || false;
     const base = this.getBaseUrl();
@@ -168,7 +171,7 @@ export class ServerManager {
         }
       }
     } else {
-      const dashUrl = `${base}${this.getDashboardPath()}`;
+      const dashUrl = `${base}${pathOverride ? this.normalizePath(pathOverride) : this.getDashboardPath()}`;
       if (useNewWindow) {
         invoke('open_separate_window', {
           label: 'apex-dash-window',
@@ -190,9 +193,10 @@ export class ServerManager {
     }
   }
 
-  static openDashboard(forceNewWindow = false) {
+  static openDashboard(forceNewWindow = false, pathOverride?: string) {
     const base = this.getBaseUrl();
-    const dashUrl = `${base}${this.getDashboardPath()}`;
+    const path = pathOverride ? this.normalizePath(pathOverride) : this.getDashboardPath();
+    const dashUrl = `${base}${path}`;
     const inWindow = forceNewWindow || (this.windowModeToggle?.checked ?? false);
 
     if (inWindow) {
@@ -212,7 +216,7 @@ export class ServerManager {
       navSettingsBtn?.classList.remove('active');
 
       viewDash?.classList.add('active');
-      this.handleContentDisplay('dash');
+      this.handleContentDisplay('dash', pathOverride);
     }
   }
 

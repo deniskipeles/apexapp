@@ -222,6 +222,34 @@ describe("ServerManager view state", () => {
     );
   });
 
+  it("honours a path override requested by the app", async () => {
+    const ServerManager = await loadServer();
+    ServerManager.init();
+    ServerManager.setServerRunningState();
+
+    ServerManager.openDashboard(false, "admin/orders");
+
+    expect((document.querySelector("#frame-dash") as HTMLIFrameElement).getAttribute("src")).toBe(
+      "http://localhost:5000/admin/orders"
+    );
+  });
+
+  it("keeps the configured dashboard path when no override is given", async () => {
+    localStorage.setItem(
+      "apexapp_persisted_settings_v1",
+      JSON.stringify({ dashboardPath: "/studio" })
+    );
+    const ServerManager = await loadServer();
+    ServerManager.init();
+    ServerManager.setServerRunningState();
+
+    ServerManager.openDashboard(false);
+
+    expect((document.querySelector("#frame-dash") as HTMLIFrameElement).getAttribute("src")).toBe(
+      "http://localhost:5000/studio"
+    );
+  });
+
   it("asks the backend for a separate window when requested", async () => {
     const ServerManager = await loadServer();
     ServerManager.init();
