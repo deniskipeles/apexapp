@@ -1,3 +1,7 @@
+use crate::sidecar_config::{
+    classify_cloudflared_line, classify_frpc_line, cloudflared_args, frpc_config, frpc_public_url,
+    TunnelEvent, DEFAULT_FRP_SERVER,
+};
 use crate::state::ApexState;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_shell::process::CommandEvent;
@@ -72,55 +76,33 @@ pub fn toggle_cf_tunnel(
         return Ok("Tunnel already running".to_string());
     }
 
-    let mut sidecar = app
+    let is_managed = matches!(&token, Some(t) if !t.trim().is_empty());
+    let sidecar = app
         .shell()
         .sidecar("cloudflared")
-        .map_err(|e| e.to_string())?;
-    let is_managed = match &token {
-        Some(t) if !t.trim().is_empty() => true,
-        _ => false,
-    };
-    if is_managed {
-        sidecar = sidecar.args([
-            "tunnel",
-            "--no-autoupdate",
-            "run",
-            "--token",
-            token.as_ref().unwrap().trim(),
-        ]);
-    } else {
-        sidecar = sidecar.args(["tunnel", "--url", "http://localhost:5000"]);
-    }
+        .map_err(|e| e.to_string())?
+        .args(cloudflared_args(token.as_deref()));
 
     let (mut rx, child) = sidecar.spawn().map_err(|e| e.to_string())?;
     *tunnel_guard = Some(child);
 
     tauri::async_runtime::spawn(async move {
         while let Some(event) = rx.recv().await {
-            match event {
-                CommandEvent::Stderr(line_bytes) => {
-                    let line = String::from_utf8_lossy(&line_bytes);
-                    let _ = app.emit("sidecar-log", format!("[Tunnel] {}", line));
-                    if !is_managed && line.contains(".trycloudflare.com") {
-                        if let Some(url) = line.split_whitespace().find(|w| w.contains("https://"))
-                        {
-                            let _ = app.emit("tunnel-url", url);
-                        }
-                    }
-                    if is_managed
-                        && (line.contains("Registered tunnel connection")
-                            || line.contains("Connection"))
-                    {
-                        let _ = app.emit("tunnel-managed-connected", "connected");
-                    }
+            let line_bytes = match event {
+                CommandEvent::Stdout(bytes) | CommandEvent::Stderr(bytes) => bytes,
+                _ => continue,
+            };
+            let line = String::from_utf8_lossy(&line_bytes);
+            let _ = app.emit("sidecar-log", format!("[Tunnel] {}", line));
+
+            match classify_cloudflared_line(&line, is_managed) {
+                TunnelEvent::Connected(Some(url)) => {
+                    let _ = app.emit("tunnel-url", url);
                 }
-                CommandEvent::Stdout(line_bytes) => {
-                    let _ = app.emit(
-                        "sidecar-log",
-                        format!("[Tunnel] {}", String::from_utf8_lossy(&line_bytes)),
-                    );
+                TunnelEvent::Connected(None) => {
+                    let _ = app.emit("tunnel-managed-connected", "connected");
                 }
-                _ => {}
+                TunnelEvent::Unauthorized | TunnelEvent::Ignored => {}
             }
         }
     });
@@ -150,40 +132,14 @@ pub fn toggle_apex_tunnel(
 
     let target_domain = domain.ok_or("Domain is required".to_string())?;
     let tok = token.ok_or("Token is required".to_string())?;
-    let srv_addr = server_addr.unwrap_or_else(|| "apexkit.io".to_string());
-
-    let is_subdomain = !target_domain.contains('.');
-    let domain_config = if is_subdomain {
-        format!("subdomain = \"{}\"", target_domain)
-    } else {
-        format!("customDomains = [\"{}\"]", target_domain)
-    };
+    let srv_addr = server_addr.unwrap_or_else(|| DEFAULT_FRP_SERVER.to_string());
 
     let app_data_dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&app_data_dir).map_err(|e| e.to_string())?;
     let config_path = app_data_dir.join("frpc.toml");
 
-    let toml_content = format!(
-        r#"
-serverAddr = "{}"
-serverPort = 443
-user = "{}"
-
-[transport]
-protocol = "wss"
-
-[[proxies]]
-name = "apexkit-tunnel-{}"
-type = "http"
-localPort = 5000
-{}
-"#,
-        srv_addr,
-        tok,
-        uuid::Uuid::new_v4().to_string().replace("-", "")[0..8].to_string(),
-        domain_config
-    );
-
+    let proxy_id = uuid::Uuid::new_v4().to_string().replace('-', "");
+    let toml_content = frpc_config(&srv_addr, &tok, &target_domain, &proxy_id[0..8]);
     std::fs::write(&config_path, toml_content).map_err(|e| e.to_string())?;
 
     let sidecar = app
@@ -195,26 +151,25 @@ localPort = 5000
     let (mut rx, child) = sidecar.spawn().map_err(|e| e.to_string())?;
     *tunnel_guard = Some(child);
 
-    let final_url = if is_subdomain {
-        format!("https://{}.{}", target_domain, srv_addr)
-    } else {
-        format!("https://{}", target_domain)
-    };
+    let final_url = frpc_public_url(&target_domain, &srv_addr);
 
     tauri::async_runtime::spawn(async move {
         while let Some(event) = rx.recv().await {
-            match event {
-                CommandEvent::Stdout(line_bytes) | CommandEvent::Stderr(line_bytes) => {
-                    let line = String::from_utf8_lossy(&line_bytes);
-                    let _ = app.emit("sidecar-log", format!("[Tunnel] {}", line));
-                    if line.contains("start proxy success") {
-                        let _ = app.emit("apex-tunnel-connected", final_url.clone());
-                    }
-                    if line.contains("Unauthorized") || line.contains("not authorized") {
-                        let _ = app.emit("apex-tunnel-error", "Invalid Token or Domain mismatch.");
-                    }
+            let line_bytes = match event {
+                CommandEvent::Stdout(bytes) | CommandEvent::Stderr(bytes) => bytes,
+                _ => continue,
+            };
+            let line = String::from_utf8_lossy(&line_bytes);
+            let _ = app.emit("sidecar-log", format!("[Tunnel] {}", line));
+
+            match classify_frpc_line(&line) {
+                TunnelEvent::Connected(_) => {
+                    let _ = app.emit("apex-tunnel-connected", final_url.clone());
                 }
-                _ => {}
+                TunnelEvent::Unauthorized => {
+                    let _ = app.emit("apex-tunnel-error", "Invalid Token or Domain mismatch.");
+                }
+                TunnelEvent::Ignored => {}
             }
         }
     });

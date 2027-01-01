@@ -1,6 +1,12 @@
 #!/bin/bash
 set -e
 
+# Resolve this script's own directory so it works from any working directory.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/fetch_apexkit.sh
+source "${SCRIPT_DIR}/scripts/fetch_apexkit.sh"
+
+
 # --- Configuration ---
 WEBVIEW2_VERSION="109.0.1518.78"
 WEBVIEW2_CAB_URL="https://github.com/westinyang/WebView2RuntimeArchive/releases/download/${WEBVIEW2_VERSION}/Microsoft.WebView2.FixedVersionRuntime.${WEBVIEW2_VERSION}.x64.cab"
@@ -45,19 +51,11 @@ EOT
 TARGET_DIR="src-tauri/binaries"
 mkdir -p "$TARGET_DIR"
 
-# ApexKit
-TARGET_FILE="${TARGET_DIR}/apexkit-${TARGET_TRIPLE}.exe"
-if [ ! -f "$TARGET_FILE" ]; then
-    echo "🔍 Fetching ApexKit Windows binary..."
-    HF_URL="https://huggingface.co/datasets/kipeles/apexkit-releases/resolve/main/v0.1.0-beta.1/apexkit-x86_64-pc-windows-gnu-perf.zip?download=true"
-    TEMP_DIR=$(mktemp -d)
-    curl -L "$HF_URL" -o "$TEMP_DIR/apexkit.zip"
-    unzip -q "$TEMP_DIR/apexkit.zip" -d "$TEMP_DIR"
-    find "$TEMP_DIR" -type f -name "apexkit.exe" -exec mv {} "$TARGET_FILE" \;
-    chmod +x "$TARGET_FILE"
-    rm -rf "$TEMP_DIR"
-fi
-echo "✅ ApexKit sidecar ready."
+# ApexKit (GitHub releases: https://github.com/deniskipeles/apex-kit/releases)
+APEXKIT_VERSION="${APEXKIT_VERSION:-v0.1.0-beta.5}" # or "latest"
+APEXKIT_VARIANT="${APEXKIT_VARIANT:-perf}"         # "perf" or "small"
+
+fetch_apexkit "${TARGET_TRIPLE}"
 
 # Cloudflared
 CF_TARGET_FILE="${TARGET_DIR}/cloudflared-${TARGET_TRIPLE}.exe"

@@ -1,5 +1,7 @@
 pub mod commands;
+pub mod envfile;
 pub mod models;
+pub mod sidecar_config;
 pub mod state;
 pub mod utils;
 

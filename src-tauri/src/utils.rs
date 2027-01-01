@@ -62,3 +62,45 @@ pub fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
     }
     Ok(out)
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_plain_base64() {
+        assert_eq!(base64_decode("aGVsbG8=").unwrap(), b"hello");
+    }
+
+    #[test]
+    fn decodes_without_padding() {
+        assert_eq!(base64_decode("aGVsbG8").unwrap(), b"hello");
+    }
+
+    #[test]
+    fn strips_data_uri_prefix() {
+        let payload = "data:application/pdf;base64,aGVsbG8=";
+        assert_eq!(base64_decode(payload).unwrap(), b"hello");
+    }
+
+    #[test]
+    fn ignores_whitespace_and_newlines() {
+        assert_eq!(base64_decode("aGVs\nbG8 =\r\n").unwrap(), b"hello");
+    }
+
+    #[test]
+    fn decodes_empty_input_to_empty_output() {
+        assert_eq!(base64_decode("").unwrap(), Vec::<u8>::new());
+    }
+
+    #[test]
+    fn decodes_binary_payloads() {
+        // 0x00 0xFF 0x10 0x42
+        assert_eq!(base64_decode("AP8QQg==").unwrap(), vec![0x00, 0xFF, 0x10, 0x42]);
+    }
+
+    #[test]
+    fn rejects_invalid_characters() {
+        let err = base64_decode("not*valid*base64").unwrap_err();
+        assert_eq!(err, "Invalid base64 character");
+    }
+}

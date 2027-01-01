@@ -5,6 +5,8 @@ ApexApp provides several key features to streamline development with ApexKit.
 ## Sidecar Execution
 ApexApp manages ApexKit as a "sidecar" process. When you start the application, it can automatically boot up the ApexKit server, ensuring your backend is always ready when you are.
 
+The bundled `apexkit` binary comes from the [ApexKit releases](https://github.com/deniskipeles/apex-kit/releases) and is verified against the release checksums during the build. See [sidecars.md](sidecars.md) for details.
+
 ## Public Tunnels (Cloudflare)
 Expose your local ApexKit instance to the internet without complex firewall configurations.
 - **Quick Tunnels**: Generate a temporary `trycloudflare.com` URL.

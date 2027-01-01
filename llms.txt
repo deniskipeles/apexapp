@@ -1,0 +1,54 @@
+# ApexApp
+
+> ApexApp is a Tauri v2 desktop shell for ApexKit. It hosts a tenant web app in an
+> iframe, runs the ApexKit server as a sidecar, and exposes POS hardware (thermal
+> printers, cash drawers, barcode scanners, serial scales, pole displays,
+> biometrics, kiosk mode) to that app over a `postMessage` bridge.
+
+Repository: <https://github.com/deniskipeles/apexapp>
+
+Use this file to decide what to read next. Start with the app development guide
+if you are writing a frontend that runs inside ApexApp; start with the testing
+guide if you are changing ApexApp itself.
+
+## Docs
+
+- [Building an app for ApexApp](https://github.com/deniskipeles/apexapp/blob/main/docs/app-development.md): The complete `__apexapp_*` postMessage protocol, a copy-paste client, capability negotiation, printing, cash drawer, scanning, scale, pole display, notifications, exports, kiosk, error handling, security and a shipping checklist. Self-contained: everything an AI agent needs to build the frontend.
+- [Sidecars](https://github.com/deniskipeles/apexapp/blob/main/docs/sidecars.md): How the ApexKit binary is downloaded from GitHub releases, pinned, checksum-verified and installed under Tauri's naming convention, plus every environment variable and troubleshooting entry.
+- [Testing](https://github.com/deniskipeles/apexapp/blob/main/docs/testing.md): How to run the frontend (Vitest + jsdom), Rust (cargo test) and shell (bash) suites, what each covers and the conventions to follow.
+- [Development](https://github.com/deniskipeles/apexapp/blob/main/docs/development.md): Prerequisites, project layout, build commands, production builds and contribution steps.
+- [Introduction](https://github.com/deniskipeles/apexapp/blob/main/docs/introduction.md): What ApexApp and ApexKit are, and the problems the shell solves.
+- [Features](https://github.com/deniskipeles/apexapp/blob/main/docs/features.md): Feature-by-feature overview of the desktop shell.
+
+## Source of truth
+
+- Bridge protocol implementation: [src/modules/bridge.ts](https://github.com/deniskipeles/apexapp/blob/main/src/modules/bridge.ts)
+- Printing and receipt naming: [src/modules/printer.ts](https://github.com/deniskipeles/apexapp/blob/main/src/modules/printer.ts)
+- Scanning: [src/modules/scanner.ts](https://github.com/deniskipeles/apexapp/blob/main/src/modules/scanner.ts)
+- Host window, iframes and server lifecycle: [src/modules/server.ts](https://github.com/deniskipeles/apexapp/blob/main/src/modules/server.ts)
+- Tauri commands and payload models: [src-tauri/src/commands](https://github.com/deniskipeles/apexapp/tree/main/src-tauri/src/commands), [src-tauri/src/models.rs](https://github.com/deniskipeles/apexapp/blob/main/src-tauri/src/models.rs)
+- Sidecar downloader: [scripts/fetch_apexkit.sh](https://github.com/deniskipeles/apexapp/blob/main/scripts/fetch_apexkit.sh)
+
+`src/modules/bridge-protocol.test.ts` fails when the documented protocol and the
+implementation drift apart, so `docs/app-development.md` is kept honest by CI.
+
+## Optional
+
+- [AGENTS.md](https://github.com/deniskipeles/apexapp/blob/main/AGENTS.md): Commands, layout and conventions for automated agents working in this repository.
+- [README](https://github.com/deniskipeles/apexapp/blob/main/README.md): Product overview and quick start.
+
+## ApexKit backend docs
+
+ApexKit (the server your app talks to) is documented separately and is not
+restated here. Query its documentation search API instead of guessing:
+
+```bash
+curl -s -X POST https://apexkit.pages.dev/api/official-docs \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"how do I create an RLS policy","limit":3}'
+```
+
+The same endpoint is available on a running instance at
+`http://localhost:5000/api/v1/webhook/apexkit-docs`. See the
+[app development guide](https://github.com/deniskipeles/apexapp/blob/main/docs/app-development.md#7-apexkit-docs-for-ai)
+for the request and response shape.

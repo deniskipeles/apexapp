@@ -1,6 +1,12 @@
 #!/bin/bash
 set -e
 
+# Resolve this script's own directory so it works from any working directory.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/fetch_apexkit.sh
+source "${SCRIPT_DIR}/scripts/fetch_apexkit.sh"
+
+
 echo "🚀 Starting Automated Windows Cross-Compilation Setup..."
 
 # 1. Install System Dependencies & Unzip
@@ -37,57 +43,16 @@ runner = "cargo-xwin"
 EOF
 
 # ==========================================
-# 5. DOWNLOAD LATEST APEXKIT RELEASE (SIDECAR)
+# 5. DOWNLOAD APEXKIT SIDECAR (GitHub releases)
+#    Source: https://github.com/deniskipeles/apex-kit/releases
 # ==========================================
-SIDECAR_NAME="apexkit" 
-REPO_OWNER="deniskipeles"
-REPO_NAME="apexkit" 
+APEXKIT_VERSION="${APEXKIT_VERSION:-v0.1.0-beta.5}" # or "latest"
+APEXKIT_VARIANT="${APEXKIT_VARIANT:-perf}"         # "perf" or "small"
 
 TARGET_DIR="src-tauri/binaries"
-TARGET_FILE="${TARGET_DIR}/${SIDECAR_NAME}-x86_64-pc-windows-msvc.exe"
 mkdir -p "$TARGET_DIR"
 
-echo "🔍 Fetching latest release metadata from $REPO_OWNER/$REPO_NAME (Public Repo)..."
-
-RELEASE_JSON=$(curl -s "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases/latest")
-DOWNLOAD_URL=$(echo "$RELEASE_JSON" | grep '"browser_download_url":' | grep "windows" | awk -F '"' '{print $4}' | head -n 1)
-
-if [ -z "$DOWNLOAD_URL" ]; then
-    echo "❌ Error: Could not find a Windows binary download URL in the latest release."
-    exit 1
-fi
-
-echo "📥 Downloading Latest Sidecar from: $DOWNLOAD_URL"
-
-# Create a temporary directory for extraction
-TEMP_DIR=$(mktemp -d)
-TEMP_FILE="$TEMP_DIR/downloaded_file"
-
-HTTP_CODE=$(curl -L -w "%{http_code}" "$DOWNLOAD_URL" -o "$TEMP_FILE")
-
-if [ "$HTTP_CODE" -ne 200 ]; then
-    echo "❌ Download Failed with HTTP Status: $HTTP_CODE"
-    rm -rf "$TEMP_DIR"
-    exit 1
-fi
-
-# Detect if the file is an archive and extract, or just move it if it's a raw binary
-if [[ "$DOWNLOAD_URL" == *.tar.gz ]]; then
-    echo "📦 Extracting .tar.gz archive..."
-    tar -xzf "$TEMP_FILE" -C "$TEMP_DIR"
-    find "$TEMP_DIR" -type f \( -name "apexkit" -o -name "apexkit.exe" \) -exec mv {} "$TARGET_FILE" \;
-elif [[ "$DOWNLOAD_URL" == *.zip ]]; then
-    echo "📦 Extracting .zip archive..."
-    unzip -q "$TEMP_FILE" -d "$TEMP_DIR"
-    find "$TEMP_DIR" -type f \( -name "apexkit" -o -name "apexkit.exe" \) -exec mv {} "$TARGET_FILE" \;
-else
-    echo "📄 Raw binary detected..."
-    mv "$TEMP_FILE" "$TARGET_FILE"
-fi
-
-chmod +x "$TARGET_FILE"
-rm -rf "$TEMP_DIR"
-echo "✅ Sidecar updated and ready: $TARGET_FILE"
+fetch_apexkit x86_64-pc-windows-msvc
 
 # ==========================================
 # 5.5 DOWNLOAD CLOUDFLARED (SIDECAR)

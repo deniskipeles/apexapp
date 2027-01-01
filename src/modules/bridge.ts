@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { PrinterManager } from './printer';
 import { ScannerManager } from './scanner';
+import { ServerManager } from './server';
 
 export interface NotificationAction {
   /** Target route within the tenant app (e.g. "/orders/1042", "/broadcasts") */
@@ -43,7 +44,7 @@ export class BridgeManager {
       if (!type || !type.startsWith('__apexapp_')) return;
 
       const respond = (responseType: string, data: object) => {
-        event.source?.postMessage({ type: responseType, ...data }, { targetOrigin: '*' });
+        (event.source as Window | null)?.postMessage({ type: responseType, ...data }, '*');
       };
 
       // ── DEVICE INFO QUERY (DESKTOP) ───────────────────────────────────────
@@ -138,6 +139,12 @@ export class BridgeManager {
       }
       if (type === '__apexapp_usb_scan_request') {
         ScannerManager.startUsbScan();
+        return;
+      }
+
+      // ── 3b. DASHBOARD VIEW ────────────────────────────────────────────────
+      if (type === '__apexapp_open_dashboard') {
+        ServerManager.openDashboard(Boolean(payload?.newWindow), payload?.path);
         return;
       }
 
