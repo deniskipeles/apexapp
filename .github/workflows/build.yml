@@ -21,7 +21,10 @@ jobs:
   # 1. WINDOWS & LINUX BUILDS (Runs on Ubuntu in parallel)
   # ============================================================================
   build-ubuntu:
-    runs-on: ubuntu-latest
+    # Linux ARM64 builds natively on an ARM runner: cross-compiling needs arm64
+    # GTK/WebKit dev packages, and mixing them with a newer amd64 host forces
+    # apt to downgrade the runner's own libraries.
+    runs-on: ${{ matrix.runs_on || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,6 +57,7 @@ jobs:
           - name: linux-arm64
             script: setup_and_build_apexapp-aarch64-unknown-linux-musl.sh
             artifact_name: apexapp-linux-arm64
+            runs_on: ubuntu-24.04-arm
             artifact_path: |
               src-tauri/target/aarch64-unknown-linux-gnu/release/bundle/deb/*.deb
               # src-tauri/target/aarch64-unknown-linux-gnu/release/bundle/appimage/*.AppImage

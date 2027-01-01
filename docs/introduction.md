@@ -232,6 +232,8 @@ bash setup_and_build_apexapp-x86_64-unknown-linux-musl.sh
 bash setup_and_build_apexapp-aarch64-unknown-linux-musl.sh
 ```
 * Builds `.deb` and `.rpm` distribution packages using static MUSL sidecar binaries.
+* CI builds the ARM64 packages natively on an `ubuntu-24.04-arm` runner; the
+  script falls back to cross-compiling on an amd64 host when needed.
 
 ### 4. macOS (Intel & Apple Silicon)
 ```bash
