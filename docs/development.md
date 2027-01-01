@@ -5,7 +5,7 @@ ApexApp is built using the **Tauri** framework, combining a **Rust** backend wit
 ## Prerequisites
 
 - [Rust](https://www.rust-lang.org/tools/install) (latest stable)
-- [Node.js](https://nodejs.org/) (v18 or later)
+- [Node.js](https://nodejs.org/) v24 — the version in [`.nvmrc`](../.nvmrc); `@zxing/library` requires Node 24+
 - [npm](https://www.npmjs.com/)
 - [Tauri Dependencies](https://tauri.app/start/prerequisites/) (platform specific)
 

@@ -22,7 +22,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: '.nvmrc'
           cache: 'npm'
 
       - name: Install dependencies
@@ -73,6 +73,13 @@ jobs:
           key: ${{ runner.os }}-rust-tests-${{ hashFiles('src-tauri/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-rust-tests-
+
+      # tauri-build fails when a declared external binary is missing; the real
+      # download is exercised by build.yml and scripts/tests.
+      - name: Stub the ApexKit sidecar
+        run: |
+          mkdir -p src-tauri/binaries
+          touch src-tauri/binaries/apexkit-x86_64-unknown-linux-gnu
 
       - name: Run unit tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
