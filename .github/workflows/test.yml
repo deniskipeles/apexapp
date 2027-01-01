@@ -74,12 +74,21 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-rust-tests-
 
-      # tauri-build fails when a declared external binary is missing; the real
-      # download is exercised by build.yml and scripts/tests.
-      - name: Stub the ApexKit sidecar
+      # tauri-build fails when a declared external binary is missing. Stub every
+      # entry from bundle.externalBin; the real download is covered by build.yml
+      # and by scripts/tests/fetch_apexkit_test.sh.
+      - name: Stub the sidecar binaries
         run: |
-          mkdir -p src-tauri/binaries
-          touch src-tauri/binaries/apexkit-x86_64-unknown-linux-gnu
+          python3 - <<'PY'
+          import json, os, pathlib
+          conf = json.load(open("src-tauri/tauri.conf.json"))
+          triple = os.environ.get("TAURI_TARGET_TRIPLE", "x86_64-unknown-linux-gnu")
+          for entry in conf["bundle"]["externalBin"]:
+              path = pathlib.Path("src-tauri") / f"{entry}-{triple}"
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.touch()
+              print(f"stubbed {path}")
+          PY
 
       - name: Run unit tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
