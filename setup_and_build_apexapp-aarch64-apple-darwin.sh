@@ -5,13 +5,19 @@ set -e
 # CONFIGURATION (macOS Apple Silicon aarch64)
 # ==============================================================================
 TARGET_TRIPLE="aarch64-apple-darwin"
-HF_DATASET="kipeles/apexkit-releases"
-APEXKIT_VERSION="v0.1.0-beta.1"
-VARIANT="perf" # "perf" (21.0 MB) or "small" (17.4 MB)
+# ApexKit sidecar source: https://github.com/deniskipeles/apex-kit/releases
+APEXKIT_VERSION="${APEXKIT_VERSION:-v0.1.0-beta.5}" # or "latest"
+APEXKIT_VARIANT="${APEXKIT_VARIANT:-perf}"         # "perf" or "small"
 FRP_VER="0.71.0" # Pinned to bypass GitHub API rate limits in CI
 
 TARGET_DIR="src-tauri/binaries"
 mkdir -p "$TARGET_DIR"
+
+# Resolve this script's own directory so it works from any working directory.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/fetch_apexkit.sh
+source "${SCRIPT_DIR}/scripts/fetch_apexkit.sh"
+
 
 echo "🚀 Starting macOS Apple Silicon (${TARGET_TRIPLE}) Build..."
 
@@ -26,26 +32,11 @@ echo "🦀 Adding Rust target: ${TARGET_TRIPLE}..."
 rustup target add "$TARGET_TRIPLE"
 rm -f src-tauri/.cargo/config.toml
 
-# 2. Download ApexKit (aarch64 Apple from Hugging Face)
-APEX_ARCHIVE="apexkit-${TARGET_TRIPLE}-${VARIANT}.tar.gz"
-HF_URL="https://huggingface.co/datasets/${HF_DATASET}/resolve/main/${APEXKIT_VERSION}/${APEX_ARCHIVE}?download=true"
-APEX_TARGET_FILE="${TARGET_DIR}/apexkit-${TARGET_TRIPLE}"
-
-echo "📥 Downloading ApexKit (${TARGET_TRIPLE}-${VARIANT}) from Hugging Face..."
+# 2. Download ApexKit sidecar (aarch64 Apple) from GitHub releases
 TEMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TEMP_DIR"' EXIT
 
-HTTP_CODE=$(curl -L -w "%{http_code}" "$HF_URL" -o "$TEMP_DIR/$APEX_ARCHIVE")
-if [ "$HTTP_CODE" -ne 200 ]; then
-    echo "❌ Failed to download ApexKit (HTTP $HTTP_CODE)"
-    exit 1
-fi
-
-tar -xzf "$TEMP_DIR/$APEX_ARCHIVE" -C "$TEMP_DIR"
-FOUND_BIN=$(find "$TEMP_DIR" -type f \( -name "apexkit" -o -name "apexkit.exe" \) | head -n 1)
-mv "$FOUND_BIN" "$APEX_TARGET_FILE"
-chmod +x "$APEX_TARGET_FILE"
-echo "✅ ApexKit sidecar ready."
+fetch_apexkit "$TARGET_TRIPLE"
 
 # 3. Download Cloudflared (macOS arm64)
 CF_TARGET_FILE="${TARGET_DIR}/cloudflared-${TARGET_TRIPLE}"

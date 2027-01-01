@@ -1,6 +1,6 @@
 # ApexApp
 
-[![ApexKit](https://img.shields.io/badge/Powered%20By-ApexKit-orange)](https://github.com/deniskipeles/apexkit)
+[![ApexKit](https://img.shields.io/badge/Powered%20By-ApexKit-orange)](https://github.com/deniskipeles/apex-kit)
 [![Tauri](https://img.shields.io/badge/Built%20With-Tauri-blue)](https://tauri.app/)
 
 **ApexApp** is the official desktop management suite for **ApexKit**. It provides a powerful, cross-platform interface to run, manage, and expose your AI-native backend.
@@ -11,7 +11,7 @@
 
 ## 🚀 Overview
 
-ApexApp wraps the [ApexKit](https://github.com/deniskipeles/apexkit) server into a convenient desktop application, adding essential development tools like integrated Cloudflare Tunnels, `.env` management, and real-time log monitoring.
+ApexApp wraps the [ApexKit](https://github.com/deniskipeles/apex-kit) server into a convenient desktop application, adding essential development tools like integrated Cloudflare Tunnels, `.env` management, and real-time log monitoring.
 
 ### Key Features
 
@@ -28,6 +28,8 @@ For more detailed information, please refer to the documentation in the `docs/` 
 
 - [**Introduction**](docs/introduction.md) - What is ApexApp and ApexKit?
 - [**Features**](docs/features.md) - Detailed breakdown of what ApexApp can do.
+- [**Sidecars**](docs/sidecars.md) - How the ApexKit binary is downloaded, pinned and verified.
+- [**Testing**](docs/testing.md) - Test suites, how to run them and what they cover.
 - [**Development**](docs/development.md) - How to build and contribute to ApexApp.
 
 ## 🛠️ Getting Started
@@ -35,6 +37,19 @@ For more detailed information, please refer to the documentation in the `docs/` 
 ### Prerequisites
 
 You will need the `apexkit` and `cloudflared` binaries for your platform placed in `src-tauri/binaries/`.
+
+`apexkit` is published as a release asset of
+[ApexKit](https://github.com/deniskipeles/apex-kit/releases) and can be fetched
+with the bundled helper, which verifies the release checksum and applies Tauri's
+naming convention automatically:
+
+```bash
+./scripts/fetch_apexkit.sh                       # host platform, pinned version
+APEXKIT_VERSION=latest ./scripts/fetch_apexkit.sh   # newest release
+```
+
+See [docs/sidecars.md](docs/sidecars.md) for all supported targets, variants
+(`perf`/`small`) and environment variables.
 
 ### Installation
 
@@ -53,6 +68,17 @@ You will need the `apexkit` and `cloudflared` binaries for your platform placed 
    ```bash
    npm run tauri dev
    ```
+
+## 🧪 Testing
+
+```bash
+npm test              # frontend (Vitest + jsdom)
+npm run test:scripts  # sidecar download and build scripts (Bash)
+npm run test:rust     # Rust backend (cargo test)
+```
+
+CI runs all three suites on every push and pull request. Details and coverage
+are documented in [docs/testing.md](docs/testing.md).
 
 ## 🤝 Contributing
 

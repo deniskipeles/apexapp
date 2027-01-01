@@ -43,7 +43,7 @@ export class BridgeManager {
       if (!type || !type.startsWith('__apexapp_')) return;
 
       const respond = (responseType: string, data: object) => {
-        event.source?.postMessage({ type: responseType, ...data }, { targetOrigin: '*' });
+        (event.source as Window | null)?.postMessage({ type: responseType, ...data }, '*');
       };
 
       // ── DEVICE INFO QUERY (DESKTOP) ───────────────────────────────────────

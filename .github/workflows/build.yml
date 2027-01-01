@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [ "main" ]
   workflow_dispatch: # Allows manual trigger from the Actions tab
+    inputs:
+      apexkit_version:
+        description: "ApexKit release tag from deniskipeles/apex-kit (blank = pinned default, or 'latest')"
+        required: false
+        default: ""
+      apexkit_variant:
+        description: "ApexKit build variant: perf or small"
+        required: false
+        default: "perf"
 
 jobs:
   # ============================================================================
@@ -89,6 +98,9 @@ jobs:
       #   uses: docker/setup-qemu-action@v3
 
       - name: Make Script Executable & Run Build
+        env:
+          APEXKIT_VERSION: ${{ inputs.apexkit_version }}
+          APEXKIT_VARIANT: ${{ inputs.apexkit_variant || 'perf' }}
         run: |
           chmod +x ${{ matrix.script }}
           ./${{ matrix.script }}
@@ -136,6 +148,9 @@ jobs:
           targets: ${{ matrix.target }}
 
       - name: Make Script Executable & Run Build
+        env:
+          APEXKIT_VERSION: ${{ inputs.apexkit_version }}
+          APEXKIT_VARIANT: ${{ inputs.apexkit_variant || 'perf' }}
         run: |
           chmod +x ${{ matrix.script }}
           ./${{ matrix.script }}

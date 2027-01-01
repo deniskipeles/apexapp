@@ -1,6 +1,6 @@
 # ApexApp & ApexClient: Complete Technical Documentation
 
-ApexApp is a cross-platform desktop application host and hardware runtime bridge built on [Tauri v2](https://tauri.app/). It acts as an execution shell for [ApexKit](https://github.com/deniskipeles/apexkit) and web applications, exposing operating system and point-of-sale (POS) hardware capabilities to sandboxed iframes.
+ApexApp is a cross-platform desktop application host and hardware runtime bridge built on [Tauri v2](https://tauri.app/). It acts as an execution shell for [ApexKit](https://github.com/deniskipeles/apex-kit) and web applications, exposing operating system and point-of-sale (POS) hardware capabilities to sandboxed iframes.
 
 ApexClient is its mobile companion for Android and iOS, providing a native mobile shell with adaptive theming, optical camera scanning, Wi-Fi/tunnel routing, and hardware haptics.
 

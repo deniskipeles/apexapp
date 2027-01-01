@@ -4,9 +4,9 @@ set -e
 # ==============================================================================
 # CONFIGURATION (ARM64 / aarch64 Linux Build)
 # ==============================================================================
-HF_DATASET="kipeles/apexkit-releases"
-APEXKIT_VERSION="v0.1.0-beta.1"
-VARIANT="perf" # "perf" (24.3 MB) or "small" (18.8 MB)
+# ApexKit sidecar source: https://github.com/deniskipeles/apex-kit/releases
+APEXKIT_VERSION="${APEXKIT_VERSION:-v0.1.0-beta.5}" # or "latest"
+APEXKIT_VARIANT="${APEXKIT_VARIANT:-perf}"         # "perf" or "small"
 
 TARGET_TRIPLE="aarch64-unknown-linux-gnu"
 MUSL_NAME="aarch64-unknown-linux-musl"
@@ -15,6 +15,12 @@ FRP_ARCH="arm64"
 
 TARGET_DIR="src-tauri/binaries"
 mkdir -p "$TARGET_DIR"
+
+# Resolve this script's own directory so it works from any working directory.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/fetch_apexkit.sh
+source "${SCRIPT_DIR}/scripts/fetch_apexkit.sh"
+
 
 echo "🚀 Starting Automated Linux ARM64 (aarch64) Build Pipeline..."
 
@@ -90,30 +96,12 @@ rustup target add "$TARGET_TRIPLE"
 rm -f src-tauri/.cargo/config.toml
 
 # ==============================================================================
-# 3. DOWNLOAD APEXKIT SIDECAR (ARM64 MUSL from Hugging Face)
+# 3. DOWNLOAD APEXKIT SIDECAR (static ARM64 MUSL build from GitHub releases)
 # ==============================================================================
-APEX_ARCHIVE="apexkit-${MUSL_NAME}-${VARIANT}.tar.gz"
-HF_URL="https://huggingface.co/datasets/${HF_DATASET}/resolve/main/${APEXKIT_VERSION}/${APEX_ARCHIVE}?download=true"
-APEX_BIN="${TARGET_DIR}/apexkit-${TARGET_TRIPLE}"
-APEX_MUSL_BIN="${TARGET_DIR}/apexkit-${MUSL_NAME}"
-
-echo "📥 Downloading ApexKit (${MUSL_NAME}-${VARIANT}) from Hugging Face..."
 TEMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TEMP_DIR"' EXIT
 
-HTTP_CODE=$(curl -L -w "%{http_code}" "$HF_URL" -o "$TEMP_DIR/$APEX_ARCHIVE")
-if [ "$HTTP_CODE" -ne 200 ]; then
-    echo "❌ Download failed with HTTP $HTTP_CODE from $HF_URL"
-    exit 1
-fi
-
-tar -xzf "$TEMP_DIR/$APEX_ARCHIVE" -C "$TEMP_DIR"
-FOUND_BIN=$(find "$TEMP_DIR" -type f \( -name "apexkit" -o -name "apexkit.exe" \) | head -n 1)
-
-cp "$FOUND_BIN" "$APEX_BIN"
-cp "$FOUND_BIN" "$APEX_MUSL_BIN"
-chmod +x "$APEX_BIN" "$APEX_MUSL_BIN"
-echo "✅ ApexKit sidecar ready."
+fetch_apexkit "$TARGET_TRIPLE" "apexkit-${MUSL_NAME}"
 
 # ==============================================================================
 # 4. DOWNLOAD CLOUDFLARED (ARM64)
